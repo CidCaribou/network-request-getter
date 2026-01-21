@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Request Getter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        }
+        
+        body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #1e1e1e;
+        color: #d4d4d4;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        }
+        
+        .header {
+        background: #2d2d30;
+        padding: 15px 20px;
+        border-bottom: 1px solid #3e3e42;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        }
+        
+        .header h1 {
+        color: #4ec9b0;
+        font-size: 20px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        }
+        
+        .main-container {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+        }
+        
+        .sidebar {
+        width: 280px;
+        background: #252526;
+        border-right: 1px solid #3e3e42;
+        display: flex;
+        flex-direction: column;
+        }
+        
+        .sidebar-section {
+        padding: 15px;
+        border-bottom: 1px solid #3e3e42;
+        }
+        
+        .sidebar-section h3 {
+        font-size: 11px;
+        text-transform: uppercase;
+        color: #858585;
+        margin-bottom: 10px;
+        letter-spacing: 0.5px;
+        }
+        
+        .btn {
+        background: #0e639c;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 13px;
+        width: 100%;
+        margin-bottom: 8px;
+        transition: background 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        }
+        
+        .btn:hover:not(:disabled) {
+        background: #1177bb;
+        }
+        
+        .btn:disabled {
+        background: #3e3e42;
+        cursor: not-allowed;
+        opacity: 0.5;
+        }
+        
+        .btn-secondary {
+        background: #3e3e42;
+        }
+        
+        .btn-secondary:hover {
+        background: #4e4e52;
+        }
+        
+        .btn-success {
+        background: #14892c;
+        }
+        
+        .btn-success:hover:not(:disabled) {
+        background: #16a334;
+        }
+        
+        .method-selector {
+        margin-bottom: 12px;
+        }
+        
+        .method-selector label {
+        display: block;
+        font-size: 12px;
+        color: #cccccc;
+        margin-bottom: 6px;
+        }
+        
+        .method-selector select {
+        width: 100%;
+        padding: 8px;
+        background: #3c3c3c;
+        border: 1px solid #555;
+        color: #d4d4d4;
+        border-radius: 3px;
+        font-size: 13px;
+        cursor: pointer;
+        }
+        
+        .method-selector input[type="number"] {
+        width: 100%;
+        padding: 8px;
+        background: #3c3c3c;
+        border: 1px solid #555;
+        color: #d4d4d4;
+        border-radius: 3px;
+        font-size: 13px;
+        margin-top: 8px;
+        }
+        
+        .method-info {
+        font-size: 11px;
+        color: #858585;
+        margin-top: 8px;
+        padding: 8px;
+        background: #1e1e1e;
+        border-radius: 3px;
+        line-height: 1.5;
+        }
+        
+        .stats {
+        font-size: 12px;
+        color: #858585;
+        margin-top: 10px;
+        }
+        
+        .stats-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        }
+        
+        .stats-value {
+        color: #4ec9b0;
+        font-weight: 600;
+        }
+        
+        .editor-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        }
+        
+        .tabs {
+        display: flex;
+        background: #2d2d30;
+        border-bottom: 1px solid #3e3e42;
+        }
+        
+        .tab {
+        padding: 10px 20px;
+        background: transparent;
+        border: none;
+        color: #969696;
+        cursor: pointer;
+        font-size: 13px;
+        border-right: 1px solid #3e3e42;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        }
+        
+        .tab:hover {
+        background: #2a2d2e;
+        }
+        
+        .tab.active {
+        background: #1e1e1e;
+        color: #ffffff;
+        border-bottom: 2px solid #4ec9b0;
+        }
+        
+        #editor {
+        flex: 1;
+        }
+        
+        #outputEditor {
+        flex: 1;
+        }
+        
+        .file-input {
+        display: none;
+        }
+        
+        .url-list {
+        max-height: 300px;
+        overflow-y: auto;
+        background: #1e1e1e;
+        padding: 10px;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        }
+        
+        .url-item {
+        padding: 4px;
+        margin-bottom: 2px;
+        color: #4ec9b0;
+        word-break: break-all;
+        }
+        
+        .url-item:hover {
+        background: #2d2d30;
+        cursor: pointer;
+        }
+        
+        ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+        background: #1e1e1e;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+        background: #424242;
+        border-radius: 5px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+        background: #4e4e4e;
+        }
+        
+        .log-section {
+        max-height: 150px;
+        overflow-y: auto;
+        background: #1e1e1e;
+        padding: 10px;
+        margin-top: 10px;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        }
+        
+        .log-entry {
+        margin-bottom: 4px;
+        padding: 2px 0;
+        }
+        
+        .log-success {
+        color: #4ec9b0;
+        }
+        
+        .log-error {
+        color: #f48771;
+        }
+        
+        .log-info {
+        color: #569cd6;
+        }
+        
+        .progress-section {
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #3e3e42;
+        }
+        
+        .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: #3e3e42;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-bottom: 8px;
+        }
+        
+        .progress-fill {
+        height: 100%;
+        background: #4ec9b0;
+        width: 0%;
+        transition: width 0.3s ease;
+        }
+        
+        .status-text {
+        font-size: 11px;
+        color: #cccccc;
+        text-align: center;
+        }
+        
+        #customDepthInput {
+        display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1><i class="fas fa-network-wired"></i> Network Request Getter</h1>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <h3>Input</h3>
+                <button class="btn" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-folder-open"></i> Upload File
+                </button>
+                <input type="file" id="fileInput" class="file-input" accept=".js,.txt">
+                <button class="btn" id="pasteBtn">
+                    <i class="fas fa-clipboard"></i> Paste from Clipboard
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Method</h3>
+                <div class="method-selector">
+                    <label for="scanMethod">Scan Method:</label>
+                    <select id="scanMethod">
+                        <option value="scan">Scan Code (Static Analysis)</option>
+                        <option value="all">All URL Types</option>
+                        <option value="execute">JS Execution (Sandbox)</option>
+                    </select>
+                </div>
+                <div class="method-info" id="methodInfo">
+                    Scans code for URL patterns without execution
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Depth Settings</h3>
+                <div class="method-selector">
+                    <label for="scanDepth">Recursion Depth:</label>
+                    <select id="scanDepth">
+                        <option value="0">0</option>
+                        <option value="1" selected>1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="5">5</option>
+                        <option value="infinite">Infinite</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <input type="number" id="customDepthInput" placeholder="Enter custom depth" min="0">
+                </div>
+                <div class="method-info">
+                    Fetches URLs found in code and scans them recursively
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Actions</h3>
+                <button class="btn btn-success" id="extractBtn">
+                    <i class="fas fa-search"></i> Extract URLs
+                </button>
+                <button class="btn btn-secondary" id="clearBtn">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+                <button class="btn btn-secondary" id="copyBtn" disabled>
+                    <i class="fas fa-copy"></i> Copy URLs
+                </button>
+                <button class="btn btn-secondary" id="downloadBtn" disabled>
+                    <i class="fas fa-download"></i> Download URLs
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Statistics</h3>
+                <div class="stats">
+                    <div class="stats-item">
+                        <span>Total URLs:</span>
+                        <span class="stats-value" id="urlCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span>Unique URLs:</span>
+                        <span class="stats-value" id="uniqueCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span>HTTP/HTTPS:</span>
+                        <span class="stats-value" id="httpCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span>Other:</span>
+                        <span class="stats-value" id="otherCount">0</span>
+                    </div>
+                </div>
+                <div class="progress-section" id="progressSection" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="status-text" id="statusText">Ready</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section" style="margin-top: auto; padding: 10px; text-align: center; border-top: 1px solid #3e3e42;">
+                <div style="font-size: 10px; color: #666; font-style: italic;">
+                    made by landsedge
+                </div>
+            </div>
+        </div>
+
+        <div class="editor-container">
+            <div class="tabs">
+                <button class="tab active" data-tab="input">
+                    <i class="fas fa-file-code"></i> Input Code
+                </button>
+                <button class="tab" data-tab="output">
+                    <i class="fas fa-list"></i> Extracted URLs
+                </button>
+                <button class="tab" data-tab="log">
+                    <i class="fas fa-terminal"></i> Log
+                </button>
+            </div>
+            <div id="editor"></div>
+            <div id="outputEditor" style="display: none;"></div>
+            <div id="logTab" style="display: none; background: #1e1e1e; padding: 20px; overflow-y: auto;">
+                <div class="log-section" id="logSection"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+    <script>
+        let inputEditor, outputEditor;
+        let extractedUrls = [];
+
+        require.config({
+            paths: {
+                vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs'
+            }
+        });
+
+        require(['vs/editor/editor.main'], function() {
+            inputEditor = monaco.editor.create(document.getElementById('editor'), {
+                value: '// Paste your JavaScript code here...\n// Supports minified, obfuscated, or regular code',
+                language: 'javascript',
+                theme: 'vs-dark',
+                automaticLayout: true,
+                minimap: {
+                    enabled: true
+                },
+                fontSize: 14,
+                scrollBeyondLastLine: false,
+            });
+
+            outputEditor = monaco.editor.create(document.getElementById('outputEditor'), {
+                value: '// Extracted URLs will appear here...',
+                language: 'plaintext',
+                theme: 'vs-dark',
+                automaticLayout: true,
+                minimap: {
+                    enabled: false
+                },
+                fontSize: 13,
+                readOnly: true,
+                scrollBeyondLastLine: false,
+                wordWrap: 'on',
+            });
+        });
+
+        document.getElementById('scanMethod').addEventListener('change', (e) => {
+            const method = e.target.value;
+            const infoDiv = document.getElementById('methodInfo');
+            const infoTexts = {
+                'scan': 'Scans code for URL patterns without execution (safest)',
+                'all': 'Finds all possible URL formats including data URIs, blob URLs, etc.',
+                'execute': 'Executes code in sandbox and captures all network requests'
+            };
+            infoDiv.textContent = infoTexts[method];
+        });
+
+        document.getElementById('scanDepth').addEventListener('change', (e) => {
+            const customInput = document.getElementById('customDepthInput');
+            if (e.target.value === 'custom') {
+                customInput.style.display = 'block';
+            } else {
+                customInput.style.display = 'none';
+            }
+        });
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                const tabName = tab.dataset.tab;
+                document.getElementById('editor').style.display = 'none';
+                document.getElementById('outputEditor').style.display = 'none';
+                document.getElementById('logTab').style.display = 'none';
+
+                if (tabName === 'input') {
+                    document.getElementById('editor').style.display = 'block';
+                } else if (tabName === 'output') {
+                    document.getElementById('outputEditor').style.display = 'block';
+                } else if (tabName === 'log') {
+                    document.getElementById('logTab').style.display = 'block';
+                }
+            });
+        });
+
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    inputEditor.setValue(e.target.result);
+                    addLog(`Loaded file: ${file.name}`, 'info');
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        document.getElementById('pasteBtn').addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                inputEditor.setValue(text);
+                addLog('Pasted from clipboard', 'success');
+            } catch (err) {
+                addLog('Failed to paste from clipboard', 'error');
+            }
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            inputEditor.setValue('// Paste your JavaScript code here...\n// Supports minified, obfuscated, or regular code');
+            outputEditor.setValue('// Extracted URLs will appear here...');
+            extractedUrls = [];
+            updateStats(0, 0, 0, 0);
+            document.getElementById('logSection').innerHTML = '';
+            document.getElementById('copyBtn').disabled = true;
+            document.getElementById('downloadBtn').disabled = true;
+        });
+
+        document.getElementById('extractBtn').addEventListener('click', async () => {
+            const code = inputEditor.getValue();
+            if (!code || code.trim().startsWith('// Paste your JavaScript')) {
+                addLog('Please add code to analyze!', 'error');
+                return;
+            }
+
+            const method = document.getElementById('scanMethod').value;
+            await extractURLs(code, method);
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', async () => {
+            const urlText = extractedUrls.join('\n');
+            try {
+                await navigator.clipboard.writeText(urlText);
+                addLog(`Copied ${extractedUrls.length} URLs to clipboard`, 'success');
+            } catch (err) {
+                addLog('Failed to copy to clipboard', 'error');
+            }
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const urlText = extractedUrls.join('\n');
+            const blob = new Blob([urlText], {
+                type: 'text/plain'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'extracted-urls.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('Download started', 'success');
+        });
+
+        function addLog(message, type = 'info') {
+            const logSection = document.getElementById('logSection');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logSection.appendChild(entry);
+            logSection.scrollTop = logSection.scrollHeight;
+        }
+
+        function updateStats(total, unique, http, other) {
+            document.getElementById('urlCount').textContent = total;
+            document.getElementById('uniqueCount').textContent = unique;
+            document.getElementById('httpCount').textContent = http;
+            document.getElementById('otherCount').textContent = other;
+        }
+
+        function updateProgress(percent, status) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('statusText').textContent = status;
+        }
+
+        async function executeInSandbox(code) {
+            addLog('Executing code in sandbox...', 'info');
+            const capturedUrls = new Set();
+
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.sandbox = 'allow-scripts';
+            document.body.appendChild(iframe);
+
+            try {
+                const iframeWindow = iframe.contentWindow;
+
+                const originalFetch = iframeWindow.fetch;
+                iframeWindow.fetch = function(...args) {
+                    const url = args[0];
+                    if (typeof url === 'string') {
+                        capturedUrls.add(url);
+                        addLog(`Captured fetch: ${url}`, 'success');
+                    }
+                    return originalFetch.apply(this, args);
+                };
+
+                const OriginalXHR = iframeWindow.XMLHttpRequest;
+                iframeWindow.XMLHttpRequest = function() {
+                    const xhr = new OriginalXHR();
+                    const originalOpen = xhr.open;
+                    xhr.open = function(method, url) {
+                        if (typeof url === 'string') {
+                            capturedUrls.add(url);
+                            addLog(`Captured XHR: ${url}`, 'success');
+                        }
+                        return originalOpen.apply(this, arguments);
+                    };
+                    return xhr;
+                };
+
+                try {
+                    iframeWindow.eval(code);
+                    addLog('Code executed successfully', 'success');
+                } catch (execError) {
+                    addLog(`Execution error: ${execError.message}`, 'error');
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+            } finally {
+                document.body.removeChild(iframe);
+            }
+
+            return Array.from(capturedUrls);
+        }
+
+        async function extractURLs(code, method) {
+            addLog(`Starting URL extraction using method: ${method}`, 'info');
+
+            const depthValue = document.getElementById('scanDepth').value;
+            let maxDepth;
+
+            if (depthValue === 'custom') {
+                const customValue = parseInt(document.getElementById('customDepthInput').value);
+                if (isNaN(customValue) || customValue < 0) {
+                    addLog('Please enter a valid custom depth value', 'error');
+                    return;
+                }
+                maxDepth = customValue;
+            } else {
+                maxDepth = depthValue === 'infinite' ? Infinity : parseInt(depthValue);
+            }
+
+            addLog(`Depth set to: ${depthValue === 'infinite' ? 'Infinite' : maxDepth}`, 'info');
+
+            extractedUrls = [];
+            const allUrls = new Set();
+            const fetchedUrls = new Set();
+            let totalUrlsToFetch = 0;
+            let processedUrls = 0;
+
+            document.getElementById('progressSection').style.display = 'block';
+            updateProgress(0, 'Starting extraction...');
+
+            if (method === 'execute') {
+                updateProgress(10, 'Executing in sandbox...');
+                try {
+                    const sandboxUrls = await executeInSandbox(code);
+                    sandboxUrls.forEach(url => allUrls.add(url));
+                    addLog(`Captured ${sandboxUrls.length} URLs from execution`, 'success');
+                } catch (error) {
+                    addLog(`Sandbox execution failed: ${error.message}`, 'error');
+                }
+            }
+
+            async function scanAtDepth(content, depth, sourceUrl = 'input') {
+                if (depth > maxDepth) {
+                    addLog(`Reached max depth ${maxDepth}, stopping`, 'info');
+                    return;
+                }
+
+                addLog(`Scanning at depth ${depth} (source: ${sourceUrl})`, 'info');
+                updateProgress(Math.min((processedUrls / Math.max(totalUrlsToFetch, 1)) * 100, 99), `Depth ${depth}: Scanning...`);
+
+                try {
+                    let urls = new Set();
+
+                    if (method === 'scan' || method === 'all' || method === 'execute') {
+                        const patterns = [
+                            /['"`]https?:\/\/[^'"`]+['"`]/g,
+                            /https?:\/\/[^\s,)\]}'";]+/g,
+                            /['"`]\/\/[^'"`]+['"`]/g,
+                        ];
+
+                        patterns.forEach(pattern => {
+                            let match;
+                            while ((match = pattern.exec(content)) !== null) {
+                                let url = match[0].replace(/['"]/g, '').replace(/`/g, '');
+                                url = url.replace(/[,;)\]]+$/, '');
+                                if (url.length > 10) {
+                                    urls.add(url);
+                                    allUrls.add(url);
+                                }
+                            }
+                        });
+                    }
+
+                    if (method === 'all') {
+                        const allPatterns = [
+                            /data:[^,'"]+,[^'"]+/g,
+                            /blob:https?:\/\/[^\s'"]+/g,
+                            /wss?:\/\/[^\s'"]+/g,
+                            /ftp:\/\/[^\s'"]+/g,
+                        ];
+
+                        allPatterns.forEach(pattern => {
+                            let match;
+                            while ((match = pattern.exec(content)) !== null) {
+                                let url = match[0].replace(/[,;)\]]+$/, '');
+                                urls.add(url);
+                                allUrls.add(url);
+                            }
+                        });
+                    }
+
+                    if (depth < maxDepth) {
+                        const urlsToFetch = Array.from(urls).filter(url =>
+                            !fetchedUrls.has(url) &&
+                            (url.startsWith('http://') || url.startsWith('https://'))
+                        );
+
+                        totalUrlsToFetch += urlsToFetch.length;
+
+                        for (const url of urlsToFetch) {
+                            try {
+                                addLog(`Fetching: ${url}`, 'info');
+                                updateProgress(Math.min((processedUrls / Math.max(totalUrlsToFetch, 1)) * 100, 99), `Fetching ${processedUrls + 1}/${totalUrlsToFetch}...`);
+
+                                const response = await fetch(url);
+                                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                                const text = await response.text();
+                                fetchedUrls.add(url);
+                                processedUrls++;
+                                addLog(`Successfully fetched: ${url}`, 'success');
+
+                                updateProgress(Math.min((processedUrls / Math.max(totalUrlsToFetch, 1)) * 100, 99), `Processed ${processedUrls}/${totalUrlsToFetch}`);
+
+                                await scanAtDepth(text, depth + 1, url);
+                            } catch (error) {
+                                processedUrls++;
+                                addLog(`Failed to fetch ${url}: ${error.message}`, 'error');
+                                updateProgress(Math.min((processedUrls / Math.max(totalUrlsToFetch, 1)) * 100, 99), `Processed ${processedUrls}/${totalUrlsToFetch}`);
+                            }
+                        }
+                    }
+
+                } catch (error) {
+                    addLog(`Error scanning at depth ${depth}: ${error.message}`, 'error');
+                }
+            }
+
+            try {
+                if (method !== 'execute') {
+                    await scanAtDepth(code, 0);
+                } else {
+                    await scanAtDepth(code, 0);
+                }
+
+                updateProgress(100, 'Extraction complete!');
+
+                extractedUrls = Array.from(allUrls).filter(url => url.length > 5);
+
+                extractedUrls.sort();
+
+                const httpUrls = extractedUrls.filter(url => url.startsWith('http://') || url.startsWith('https://')).length;
+                const otherUrls = extractedUrls.length - httpUrls;
+
+                updateStats(extractedUrls.length, extractedUrls.length, httpUrls, otherUrls);
+
+                if (extractedUrls.length > 0) {
+                    const output = extractedUrls.map((url, i) => `${i + 1}. ${url}`).join('\n');
+                    outputEditor.setValue(output);
+                    document.getElementById('copyBtn').disabled = false;
+                    document.getElementById('downloadBtn').disabled = false;
+
+                    addLog(`Successfully extracted ${extractedUrls.length} URLs (fetched ${fetchedUrls.size} remote files)`, 'success');
+
+                    document.querySelector('.tab[data-tab="output"]').click();
+                } else {
+                    outputEditor.setValue('// No URLs found in the code');
+                    addLog('No URLs found in the code', 'error');
+                    updateProgress(0, 'No URLs found');
+                }
+
+            } catch (error) {
+                addLog('Error during extraction: ' + error.message, 'error');
+                updateProgress(0, 'Error occurred');
+            }
+        }
+    </script>
+</body>
+
+</html>
